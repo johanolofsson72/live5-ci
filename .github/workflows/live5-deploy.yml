@@ -54,6 +54,12 @@ on:
         description: Run before the build; a failure stops the deploy (the app's tests as the gate)
         type: string
         default: ""
+      environment:
+        description: >-
+          GitHub Environment of the calling repository that holds the LIVE5_* secrets and says which
+          branches may deploy. Empty: none, the caller's repository secrets are used.
+        type: string
+        default: ""
     secrets:
       LIVE5_TS_OAUTH_CLIENT_ID:
         required: true
@@ -88,6 +94,10 @@ env:
 jobs:
   deploy:
     runs-on: ubuntu-24.04
+    # The caller's Environment: GitHub refuses the job on a branch its rules do not allow, before any
+    # step runs, and its secrets win over the ones the caller passes. Only a lock when the secrets
+    # are in the Environment alone: a branch can edit its own caller to leave this out.
+    environment: ${{ inputs.environment }}
     # Build (bounded below) + up to 7.5 min waiting for the box's lock + the box's own deadline
     # (RUN_DEADLINE 30 min, a rollback's budget on top).
     timeout-minutes: 90
